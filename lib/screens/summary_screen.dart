@@ -59,15 +59,22 @@ class SummaryScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(28.0),
                   decoration: BoxDecoration(
                     color: total > 0 
-                        ? gradeColor.withAlpha(20) 
+                        ? gradeColor.withAlpha(12) 
                         : colorScheme.surface,
                     borderRadius: BorderRadius.circular(24.0),
                     border: Border.all(
                       color: total > 0 
-                          ? gradeColor.withAlpha(70) 
+                          ? gradeColor.withAlpha(60) 
                           : colorScheme.outline.withAlpha(35),
                       width: 1.5,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colorScheme.shadow.withAlpha(5),
+                        blurRadius: 20.0,
+                        offset: const Offset(0, 10.0),
+                      )
+                    ],
                   ),
                   child: Column(
                     children: [
@@ -78,33 +85,30 @@ class SummaryScreen extends StatelessWidget {
                           color: total > 0 ? gradeColor : colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 20.0),
-                      Container(
-                        width: 110.0,
-                        height: 110.0,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: total > 0 
-                              ? gradeColor.withAlpha(35) 
-                              : colorScheme.outline.withAlpha(25),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: total > 0 
-                                ? gradeColor.withAlpha(180) 
-                                : colorScheme.outline.withAlpha(50),
-                            width: 3.0,
-                          ),
+                      const SizedBox(height: 28.0),
+                      CustomPaint(
+                        size: const Size(130.0, 130.0),
+                        painter: RadialProgressPainter(
+                          progress: total > 0 ? avg / 100.0 : 0.0,
+                          progressColor: total > 0 ? gradeColor : colorScheme.outline.withAlpha(50),
+                          backgroundColor: total > 0 ? gradeColor.withAlpha(30) : colorScheme.outline.withAlpha(20),
                         ),
-                        child: Text(
-                          total > 0 ? grade : '-',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: total > 0 ? gradeColor : colorScheme.onSurfaceVariant,
-                            fontSize: 48.0,
-                            fontWeight: FontWeight.w900,
+                        child: SizedBox(
+                          width: 130.0,
+                          height: 130.0,
+                          child: Center(
+                            child: Text(
+                              total > 0 ? grade : '-',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                color: total > 0 ? gradeColor : colorScheme.onSurfaceVariant,
+                                fontSize: 44.0,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24.0),
+                      const SizedBox(height: 28.0),
                       Text(
                         total > 0
                             ? 'Based on an average mark of ${avg.toStringAsFixed(1)}%'
@@ -113,18 +117,6 @@ class SummaryScreen extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      if (total > 0) ...[
-                        const SizedBox(height: 18.0),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8.0),
-                          child: LinearProgressIndicator(
-                            value: avg / 100.0,
-                            minHeight: 8.0,
-                            backgroundColor: gradeColor.withAlpha(30),
-                            valueColor: AlwaysStoppedAnimation<Color>(gradeColor),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -238,5 +230,52 @@ class SummaryScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class RadialProgressPainter extends CustomPainter {
+  final double progress;
+  final Color progressColor;
+  final Color backgroundColor;
+
+  RadialProgressPainter({
+    required this.progress,
+    required this.progressColor,
+    required this.backgroundColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+    const strokeWidth = 10.0;
+
+    final bgPaint = Paint()
+      ..color = backgroundColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius - strokeWidth / 2, bgPaint);
+
+    final progressPaint = Paint()
+      ..color = progressColor
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = strokeWidth;
+
+    final sweepAngle = 2 * 3.1415926535 * progress;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius - strokeWidth / 2),
+      -3.1415926535 / 2,
+      sweepAngle,
+      false,
+      progressPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant RadialProgressPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.progressColor != progressColor ||
+        oldDelegate.backgroundColor != backgroundColor;
   }
 }
